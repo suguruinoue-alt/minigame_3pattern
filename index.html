@@ -2,74 +2,103 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>脳トレ Mini Games</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>myme Brain Training</title>
     <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
     <style>
         :root {
-            --primary-color: #00b900;
-            --bg-color: #f4f7f6;
-            --card-bg: #ffffff;
+            /* mymeのロゴを参考にしたカラーパレット */
+            --myme-green: #00b900;
+            --myme-light-green: #e6f7e6;
+            --bg-gray: #f8f9fa;
+            --text-dark: #333333;
+            --border-color: #dddddd;
         }
 
-        * { box-sizing: border-box; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
         body {
-            font-family: sans-serif;
-            background-color: var(--bg-color);
-            margin: 0; padding: 20px;
+            font-family: "Helvetica Neue", Arial, "Hiragino Sans", sans-serif;
+            background-color: var(--bg-gray);
+            color: var(--text-dark);
+            margin: 0; padding: 15px;
             display: flex; justify-content: center;
         }
 
         .container { width: 100%; max-width: 400px; }
-        h1 { text-align: center; color: var(--primary-color); font-size: 1.4rem; }
 
-        .tabs { display: flex; gap: 5px; margin-bottom: 15px; }
-        .tab-btn { flex: 1; padding: 12px 5px; border: none; background: #ccc; border-radius: 8px; font-weight: bold; cursor: pointer; }
-        .tab-btn.active { background: var(--primary-color); color: white; }
+        /* ヘッダーデザイン */
+        header { text-align: center; margin-bottom: 20px; }
+        .logo-text { font-size: 1.5rem; font-weight: 900; color: var(--myme-green); letter-spacing: -0.5px; }
+        .sub-text { font-size: 0.8rem; color: #888; margin-top: 4px; }
 
-        .game-card { background: var(--card-bg); padding: 20px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        /* タブ：myme風の丸みのあるデザイン */
+        .tabs {
+            display: flex; gap: 8px; margin-bottom: 15px;
+        }
+        .tab-btn {
+            flex: 1; padding: 12px 0; border: none; border-radius: 25px;
+            background: #eee; color: #666; font-weight: bold; cursor: pointer;
+            transition: 0.2s; font-size: 0.85rem;
+        }
+        .tab-btn.active { background: var(--myme-green); color: white; }
 
-        /* ナンプレのデザイン修正 */
+        /* メインカード */
+        .card {
+            background: white; border-radius: 20px; padding: 25px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #eee;
+        }
+
+        .q-status { font-size: 0.75rem; color: var(--myme-green); font-weight: bold; margin-bottom: 10px; }
+
+        /* ナンプレ：崩れないグリッド構造 */
+        .sudoku-wrapper { display: flex; justify-content: center; margin: 20px 0; }
         .sudoku-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            width: 200px;
-            margin: 20px auto;
-            border: 2px solid #333;
+            display: grid; grid-template-columns: repeat(4, 50px);
+            grid-template-rows: repeat(4, 50px);
+            border: 2px solid #333; background: #333; gap: 1px;
         }
         .sudoku-grid input {
-            width: 100%;
-            height: 50px;
-            text-align: center;
-            font-size: 1.4rem;
-            border: 1px solid #ccc;
-            margin: 0;
-            padding: 0;
-            border-radius: 0;
-            -moz-appearance: textfield;
+            width: 50px; height: 50px; border: none; outline: none;
+            text-align: center; font-size: 1.4rem; background: white;
+            color: var(--text-dark); border-radius: 0; padding: 0;
         }
-        .sudoku-grid input::-webkit-outer-spin-button,
-        .sudoku-grid input::-webkit-inner-spin-button { -webkit-appearance: none; }
+        .sudoku-grid input.fixed { background: #f0f0f0; color: #888; font-weight: bold; }
         
-        .fixed { background: #eee !important; color: #333; font-weight: bold; }
+        /* 2x2の境界線を視覚化 */
+        .sudoku-grid input:nth-child(2n) { border-right: 1px solid #333; }
+        .sudoku-grid input:nth-child(4n) { border-right: none; }
+        .sudoku-grid input:nth-child(n+5):nth-child(-n+8),
+        .sudoku-grid input:nth-child(n+13):nth-child(-n+16) { border-top: 1px solid #333; }
 
-        /* 共通UI */
-        .quiz-box { background: #f9f9f9; padding: 20px; border-radius: 10px; text-align: center; font-size: 1.1rem; font-weight: bold; margin: 15px 0; border: 1px solid #eee; line-height: 1.6; }
-        .text-input { width: 100%; padding: 15px; border: 2px solid #ddd; border-radius: 10px; font-size: 1rem; margin-bottom: 10px; outline: none; }
-        .text-input:focus { border-color: var(--primary-color); }
-        
-        .main-btn { width: 100%; padding: 15px; background: var(--primary-color); color: white; border: none; border-radius: 10px; font-weight: bold; font-size: 1.1rem; cursor: pointer; }
-        .status { font-size: 0.8rem; color: #999; text-align: right; margin-bottom: 5px; }
-        .result-msg { margin: 15px 0; text-align: center; font-weight: bold; min-height: 1.5em; }
-        .correct { color: #28a745; }
-        .wrong { color: #dc3545; }
+        /* 入力エリア */
+        .q-text { font-size: 1.1rem; font-weight: bold; text-align: center; margin-bottom: 20px; line-height: 1.5; }
+        .input-text {
+            width: 100%; padding: 15px; border: 2px solid #eee; border-radius: 12px;
+            text-align: center; font-size: 1rem; margin-bottom: 15px; background: #fafafa;
+        }
+        .input-text:focus { border-color: var(--myme-green); background: white; outline: none; }
+
+        /* アクションボタン */
+        .btn {
+            width: 100%; padding: 16px; border: none; border-radius: 15px;
+            background: var(--myme-green); color: white; font-size: 1.1rem;
+            font-weight: bold; cursor: pointer; transition: 0.2s;
+        }
+        .btn:active { transform: scale(0.98); opacity: 0.9; }
+
+        .result-msg { text-align: center; font-weight: bold; margin-top: 15px; min-height: 1.5rem; }
+        .correct { color: var(--myme-green); }
+        .wrong { color: #ff4d4d; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1>🧠 脳トレ連続チャレンジ</h1>
+    <header>
+        <div class="logo-text">myme</div>
+        <div class="sub-text">毎日つづける脳のトレーニング</div>
+    </header>
 
     <div class="tabs">
         <button class="tab-btn active" id="tab-sudoku" onclick="switchTab('sudoku')">ナンプレ</button>
@@ -77,23 +106,23 @@
         <button class="tab-btn" id="tab-kanji" onclick="switchTab('kanji')">漢字</button>
     </div>
 
-    <div class="game-card">
-        <div id="status" class="status"></div>
+    <div class="card">
+        <div id="q-status" class="q-status"></div>
         <div id="game-content"></div>
         <div id="result-msg" class="result-msg"></div>
-        <button id="action-btn" class="main-btn" onclick="handleAction()">判定する</button>
+        <button id="action-btn" class="btn" onclick="handleAction()">判定する</button>
     </div>
 </div>
 
 <script>
     const DATA = {
         sudoku: [
-            { board: [0,2,0,4, 0,0,2,0, 0,1,0,0, 2,0,4,0] },
-            { board: [1,0,0,0, 0,0,1,0, 0,1,0,0, 0,0,0,1] }
+            { board: [0,2,0,1, 0,0,2,0, 0,4,0,0, 1,0,3,0] },
+            { board: [1,0,0,0, 0,2,0,0, 0,0,3,0, 0,0,0,4] }
         ],
         riddle: [
             { q: "「口」に「二」を足すと「回」。<br>では「人」に「二」を足すと？", a: ["天", "夫"] },
-            { q: "パンはパンでも、食べられないパンは何？<br>（ひらがな4文字）", a: ["ふらいぱん"] }
+            { q: "パンはパンでも、食べられないパンは何？", a: ["フライパン", "ふらいぱん"] }
         ],
         kanji: [
             { q: "海月", a: ["くらげ"] },
@@ -101,102 +130,85 @@
         ]
     };
 
-    let currentMode = 'sudoku';
-    let currentIndex = 0;
-    let isCorrected = false;
+    let mode = 'sudoku';
+    let idx = 0;
+    let cleared = false;
 
-    function switchTab(mode) {
-        currentMode = mode;
-        currentIndex = 0;
+    function switchTab(m) {
+        mode = m; idx = 0;
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        document.getElementById(`tab-${mode}`).classList.add('active');
-        loadGame();
+        document.getElementById(`tab-${m}`).classList.add('active');
+        load();
     }
 
-    function loadGame() {
+    function load() {
         const content = document.getElementById('game-content');
-        const status = document.getElementById('status');
+        const status = document.getElementById('q-status');
+        const res = document.getElementById('result-msg');
         const btn = document.getElementById('action-btn');
-        const result = document.getElementById('result-msg');
         
-        isCorrected = false;
-        result.innerText = "";
+        cleared = false;
+        res.innerText = "";
         btn.innerText = "判定する";
 
-        const currentData = DATA[currentMode];
-        if (currentIndex >= currentData.length) {
-            content.innerHTML = "<div class='quiz-box'>全問クリア！🎉</div>";
-            btn.innerText = "最初から遊ぶ";
+        const currentList = DATA[mode];
+        if (idx >= currentList.length) {
+            content.innerHTML = "<div class='q-text'>全問クリア！<br>明日も挑戦しましょう。</div>";
+            btn.innerText = "最初から";
             return;
         }
 
-        status.innerText = `第 ${currentIndex + 1} / ${currentData.length} 問`;
+        status.innerText = `QUESTION ${idx + 1} / ${currentList.length}`;
 
-        if (currentMode === 'sudoku') {
-            let html = '<div class="sudoku-grid">';
-            currentData[currentIndex].board.forEach((val, i) => {
+        if (mode === 'sudoku') {
+            let html = '<div class="sudoku-wrapper"><div class="sudoku-grid">';
+            currentList[idx].board.forEach((val, i) => {
                 if (val !== 0) html += `<input type="number" value="${val}" class="fixed" disabled>`;
                 else html += `<input type="number" id="s-${i}" min="1" max="4" oninput="this.value=this.value.slice(0,1)">`;
             });
-            html += '</div>';
+            html += '</div></div>';
             content.innerHTML = html;
         } else {
-            content.innerHTML = `<div class="quiz-box">${currentData[currentIndex].q}</div>
-                                 <input type="text" id="ans" class="text-input" placeholder="答えを入力">`;
+            content.innerHTML = `<div class="q-text">${currentList[idx].q}</div>
+                                 <input type="text" id="ans" class="input-text" placeholder="答えを入力" autocomplete="off">`;
         }
     }
 
     function handleAction() {
-        if (isCorrected) {
-            currentIndex++;
-            loadGame();
-            return;
-        }
-        if (currentIndex >= DATA[currentMode].length) {
-            currentIndex = 0;
-            loadGame();
-            return;
-        }
-        checkAnswer();
-    }
-
-    function checkAnswer() {
-        let ok = false;
-        if (currentMode === 'sudoku') {
-            ok = validateSudoku();
+        if (cleared) { idx++; load(); return; }
+        if (idx >= DATA[mode].length) { idx = 0; load(); return; }
+        
+        let isOk = false;
+        if (mode === 'sudoku') {
+            isOk = checkSudoku();
         } else {
             const val = document.getElementById('ans').value.trim();
-            ok = DATA[currentMode][currentIndex].a.includes(val);
+            isOk = DATA[mode][idx].a.includes(val);
         }
 
         const msg = document.getElementById('result-msg');
-        if (ok) {
+        if (isOk) {
             msg.innerHTML = '<span class="correct">正解です！✨</span>';
             document.getElementById('action-btn').innerText = "次の問題へ";
-            isCorrected = true;
+            cleared = true;
         } else {
-            msg.innerHTML = '<span class="wrong">不正解... ルールを確認してね</span>';
+            msg.innerHTML = '<span class="wrong">不正解... もう一度！</span>';
         }
     }
 
-    function validateSudoku() {
+    function checkSudoku() {
         let grid = [];
-        const original = DATA.sudoku[currentIndex].board;
+        const original = DATA.sudoku[idx].board;
         for (let i = 0; i < 16; i++) {
             let v = original[i] !== 0 ? original[i] : parseInt(document.getElementById(`s-${i}`).value);
-            if (isNaN(v) || v < 1 || v > 4) return false;
+            if (isNaN(v)) return false;
             grid.push(v);
         }
-
-        // 行・列・ブロックのチェックロジック
         for (let i = 0; i < 4; i++) {
             let row = new Set(), col = new Set(), block = new Set();
             for (let j = 0; j < 4; j++) {
-                // 行
                 row.add(grid[i * 4 + j]);
-                // 列
                 col.add(grid[j * 4 + i]);
-                // 2x2ブロック
                 let r = Math.floor(i / 2) * 8 + (i % 2) * 2 + Math.floor(j / 2) * 4 + (j % 2);
                 block.add(grid[r]);
             }
@@ -206,8 +218,8 @@
     }
 
     window.onload = () => {
-        loadGame();
-        liff.init({ liffId: "LIFF_ID_PLACEHOLDER" }).catch(console.error);
+        load();
+        liff.init({ liffId: "LIFF_ID_PLACEHOLDER" }).catch(err => console.error(err));
     };
 </script>
 </body>
