@@ -78,7 +78,7 @@
             width: 100%; padding: 15px; border: 1px solid var(--myme-gray-light);
             background: #FAFBFC; font-size: 1rem; margin-bottom: 20px; border-radius: 4px; text-align: center;
         }
-        .input-text.hinted { color: var(--myme-red); }
+        .input-text.hinted { color: var(--myme-red); font-weight: bold; }
 
         .helper-btns { display: flex; gap: 8px; margin-bottom: 15px; }
         .btn-sub {
@@ -96,6 +96,7 @@
         .result-msg { text-align: center; font-weight: bold; margin-bottom: 15px; min-height: 1.5rem; }
         .correct { color: #28a745; }
         .wrong { color: var(--myme-red); }
+        .status-badge { font-size: 0.7rem; color: var(--myme-gray-mid); float: right; }
     </style>
 </head>
 <body>
@@ -114,11 +115,12 @@
     </div>
 
     <div class="game-card">
+        <span id="level-status" class="status-badge"></span>
         <div id="rule-area"></div>
         <div id="result-msg" class="result-msg"></div>
         <div id="game-content"></div>
         
-        <div class="helper-btns">
+        <div class="helper-btns" id="helper-ui">
             <button class="btn-sub" onclick="giveHint()">ヒント</button>
             <button class="btn-sub" onclick="showAnswer()">答えを見る</button>
         </div>
@@ -130,10 +132,26 @@
 <script>
     const DATA = {
         sudoku: [
-            { board: [0,2,0,1, 0,0,2,0, 0,1,0,0, 2,0,4,0], sol: [4,2,3,1, 1,3,2,4, 3,1,4,2, 2,4,1,3] }
+            { board: [0,2,0,1, 0,0,2,0, 0,1,0,0, 2,0,4,0], sol: [4,2,3,1, 1,3,2,4, 3,1,4,2, 2,4,1,3] },
+            { board: [1,0,0,0, 0,2,0,0, 0,0,3,0, 0,0,0,4], sol: [1,3,4,2, 4,2,1,3, 2,4,3,1, 3,1,2,4] },
+            { board: [0,0,1,0, 1,0,0,0, 0,0,0,3, 0,3,0,0], sol: [3,4,1,2, 1,2,3,4, 4,1,2,3, 2,3,4,1] },
+            { board: [2,0,0,4, 0,0,0,0, 0,0,0,0, 1,0,0,3], sol: [2,1,3,4, 3,4,2,1, 4,3,1,2, 1,2,4,3] },
+            { board: [0,0,0,0, 0,1,2,0, 0,3,4,0, 0,0,0,0], sol: [1,2,3,4, 4,1,2,3, 2,3,4,1, 3,4,1,2] }
         ],
-        riddle: [{ q: "「口」に「二」を足すと「回」。<br>では「人」に「二」を足すと？", a: ["天", "夫"] }],
-        kanji: [{ q: "海月", a: ["くらげ"] }]
+        riddle: [
+            { q: "「口」に「二」を足すと「回」。<br>では「人」に「二」を足すと？", a: ["天", "夫"] },
+            { q: "朝は4本、昼は2本、晩は3本。これなーんだ？", a: ["人間", "にんげん", "ヒト"] },
+            { q: "パンはパンでも、食べられないパンは何？", a: ["フライパン", "ふらいぱん"] },
+            { q: "上は火、下は水。これなーんだ？", a: ["お風呂", "おふろ"] },
+            { q: "使うときは投げて、使わないときは引き上げるものは？", a: ["いかり", "アンカー", "錨"] }
+        ],
+        kanji: [
+            { q: "海月", a: ["くらげ"] },
+            { q: "心太", a: ["ところてん"] },
+            { q: "南瓜", a: ["かぼちゃ"] },
+            { q: "紫陽花", a: ["あじさい"] },
+            { q: "微塵", a: ["みじん"] }
+        ]
     };
 
     let mode = 'sudoku';
@@ -151,28 +169,37 @@
         const content = document.getElementById('game-content');
         const rule = document.getElementById('rule-area');
         const btn = document.getElementById('action-btn');
+        const levelText = document.getElementById('level-status');
+        const helper = document.getElementById('helper-ui');
         
         cleared = false;
         btn.innerText = "判定する";
         document.getElementById('result-msg').innerText = "";
 
+        const currentList = DATA[mode];
+        if (idx >= currentList.length) {
+            levelText.innerText = "COMPLETE";
+            rule.innerHTML = "";
+            helper.style.display = "none";
+            content.innerHTML = `<div class="q-text">全5問クリア！<br>素晴らしい集中力です。</div>`;
+            btn.innerText = "最初から遊ぶ";
+            return;
+        }
+
+        levelText.innerText = `LEVEL ${idx + 1} / 5`;
+        helper.style.display = "flex";
+
         if (mode === 'sudoku') {
-            rule.innerHTML = `
-                <div class="rule-box">
-                    <span class="rule-title">4×4ナンプレのルール</span>
-                    ・空いているマスに1〜4の数字を入れます。<br>
-                    ・<b>縦・横の各列</b>、および太線で囲まれた<b>2×2のブロック内</b>で数字が重複してはいけません。
-                </div>`;
+            rule.innerHTML = `<div class="rule-box"><span class="rule-title">4×4ナンプレのルール</span>・縦・横・2×2ブロック内で数字が重複しないように1〜4を入れます。</div>`;
             let html = '<div class="sudoku-container"><div class="sudoku-grid">';
-            DATA.sudoku[idx].board.forEach((val, i) => {
+            currentList[idx].board.forEach((val, i) => {
                 if (val !== 0) html += `<input type="number" value="${val}" class="fixed" disabled>`;
                 else html += `<input type="number" id="s-${i}" min="1" max="4" oninput="this.value=this.value.slice(0,1)">`;
             });
             content.innerHTML = html + '</div></div>';
         } else {
             rule.innerHTML = "";
-            content.innerHTML = `<div class="q-text">${DATA[mode][idx].q}</div>
-                                 <input type="text" id="ans" class="input-text" placeholder="答えを入力" autocomplete="off">`;
+            content.innerHTML = `<div class="q-text">${currentList[idx].q}</div><input type="text" id="ans" class="input-text" placeholder="答えを入力" autocomplete="off">`;
         }
     }
 
@@ -180,19 +207,18 @@
         if (cleared) return;
         if (mode === 'sudoku') {
             const inputs = [];
-            for(let i=0; i<16; i++) {
+            for(let i=0; i<16; i++){
                 const el = document.getElementById(`s-${i}`);
-                if (el && !el.value) inputs.push(i);
+                if(el && !el.value) inputs.push(i);
             }
-            if (inputs.length === 0) return;
+            if(inputs.length === 0) return;
             const target = inputs[Math.floor(Math.random() * inputs.length)];
             const el = document.getElementById(`s-${target}`);
             el.value = DATA.sudoku[idx].sol[target];
             el.classList.add('hinted');
         } else {
             const el = document.getElementById('ans');
-            const answer = DATA[mode][idx].a[0];
-            el.value = answer.charAt(0) + "...";
+            el.value = DATA[mode][idx].a[0].charAt(0) + "...";
             el.classList.add('hinted');
         }
     }
@@ -200,22 +226,23 @@
     function showAnswer() {
         if (cleared) return;
         if (mode === 'sudoku') {
-            for(let i=0; i<16; i++) {
+            for(let i=0; i<16; i++){
                 const el = document.getElementById(`s-${i}`);
-                if (el) {
-                    el.value = DATA.sudoku[idx].sol[i];
-                    el.classList.add('hinted');
-                }
+                if(el) { el.value = DATA.sudoku[idx].sol[i]; el.classList.add('hinted'); }
             }
         } else {
             const el = document.getElementById('ans');
             el.value = DATA[mode][idx].a[0];
             el.classList.add('hinted');
         }
+        document.getElementById('result-msg').innerHTML = '<span class="wrong">答えを表示しました</span>';
+        document.getElementById('action-btn').innerText = "次の問題へ";
+        cleared = true;
     }
 
     function handleAction() {
-        if (cleared) { load(); return; }
+        if (cleared) { idx++; load(); return; }
+        if (idx >= DATA[mode].length) { idx = 0; load(); return; }
         
         let ok = false;
         if (mode === 'sudoku') {
@@ -228,7 +255,7 @@
         const msg = document.getElementById('result-msg');
         if (ok) {
             msg.innerHTML = '<span class="correct">正解です！✨</span>';
-            document.getElementById('action-btn').innerText = "もう一度遊ぶ";
+            document.getElementById('action-btn').innerText = "次の問題へ";
             cleared = true;
         } else {
             msg.innerHTML = '<span class="wrong">不正解... もう一度！</span>';
